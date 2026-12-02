@@ -180,7 +180,8 @@ struct AddTodoRow: View {
 /// filled on a Doing row, which also gets a light background, a bold title and a soft light sweeping across it every few
 /// seconds (`DoingShimmer`, #86; still under Reduce Motion) so it stands out. The capsule is the
 /// priority; clicking it pops up High / Normal / Low (#85). ✎ opens the reminder in Reminders.
-/// Right-click: Edit… · Priority ▸ · Delete.
+/// Right-click: Edit… · Priority ▸ · List ▸ (when it can move to another checked list) · Due Date ▸ (Today, Tomorrow,
+/// This Weekend, Next Week, Date & Time…, Remove Due Date) · Delete.
 /// A todo just added while the panel is open is lit for a second.
 struct TodoRowView: View {
     var item: Item
@@ -274,6 +275,28 @@ struct TodoRowView: View {
                         get: { item.priority == priority },
                         set: { _ in queue.setPriority(item, priority) }
                     ))
+                }
+            }
+            let lists = queue.moveTargets(for: item)
+            if lists.count > 1 {
+                Menu("List") {
+                    ForEach(lists, id: \.id) { list in
+                        Toggle(list.title, isOn: Binding(
+                            get: { item.listID == list.id },
+                            set: { _ in queue.move(item, to: list) }
+                        ))
+                    }
+                }
+            }
+            Menu("Due Date") {
+                ForEach(QuickDue.allCases, id: \.self) { quick in
+                    Button(quick.label) { queue.setDue(item, quick.due(for: item, now: Date())) }
+                }
+                Divider()
+                Button("Date & Time…") { queue.openDue(item) }
+                if item.dueAt != nil {
+                    Divider()
+                    Button("Remove Due Date") { queue.setDue(item, nil) }
                 }
             }
             Divider()

@@ -338,6 +338,8 @@ v0.2 时 todo 相关交互（点标题完成、⌥ 点推迟、notice 转 task�
 | ✎ | 在 Reminders 里打开那条提醒，刘海收起 |
 | 右键 → Edit… | 打开大编辑器（#53），预填 |
 | 右键 → Priority ▸ | High / Normal / Low，当前的打勾；改完在本列表里移到新位置 |
+| 右键 → List ▸ | 勾选的列表里它能去的（同一个 Reminders 账户，和大编辑器的 List 一样），当前的打勾；选了就挪过去，短 id 和 Doing 不变。只有一个能去的列表时不出现（2026-12-02） |
+| 右键 → Due Date ▸ | Today / Tomorrow / This Weekend（这周六，周六周日就是今天）/ Next Week（下周一）：有时间的保留时间（alarm 跟着走），没时间的还是一整天；Date & Time… 打开一个小弹窗（标题 + 添加弹窗那套日期 / 时间胶囊 + 月历，↩ 保存、Esc 不改）；有日期时多一个 Remove Due Date（2026-12-02） |
 | ▶（悬停时出现；Doing 的行一直在） | 标成 Doing，移到本列表最前；再点清掉（#71）。不经 bridge，不碰 Reminders |
 | 右键 → Delete | 立刻删掉那条提醒，不确认；它进 Reminders 的"最近删除" |
 | "+ Add a todo" | 打开弹窗（添加），面板保持展开，弹窗在面板正下方 |
