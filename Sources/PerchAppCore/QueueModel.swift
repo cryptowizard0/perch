@@ -181,8 +181,15 @@ public final class QueueModel: ObservableObject {
     /// The lists the popup's picker offers (#70): the checked ones; for a todo being edited, only those in its own
     /// Reminders account (Perch doesn't move todos between accounts).
     public var editorLists: [ReminderList] {
-        guard case .edit(let id)? = editor?.mode, let item = state.items[id],
-              let from = todoLists.first(where: { $0.id == item.listID }) else { return todoLists }
+        guard case .edit(let id)? = editor?.mode, let item = state.items[id] else { return todoLists }
+        return moveTargets(for: item)
+    }
+
+    /// The checked lists `item` can be in (#70): those in its own Reminders account (Perch doesn't move todos between
+    /// accounts), its own list included; all of them when its list isn't a checked one. The editor's picker and the
+    /// right-click List ▸ (only offered when there is somewhere else to go).
+    public func moveTargets(for item: Item) -> [ReminderList] {
+        guard let from = todoLists.first(where: { $0.id == item.listID }) else { return todoLists }
         return todoLists.filter { from.moveRefusal(to: $0) == nil }
     }
 
@@ -344,6 +351,35 @@ public final class QueueModel: ObservableObject {
         }
     }
 
+    /// Right-click → List ▸: moves the todo to that checked list (short id, Doing and everything else stay).
+    public func move(_ item: Item, to list: ReminderList) {
+        guard list.id != item.listID else { return }
+        var moved = item
+        moved.meta = (item.meta ?? [:]).merging([Item.listIDMetaKey: list.id, Item.listNameMetaKey: list.title]) { $1 }
+        save(item, as: moved)
+    }
+
+    /// Right-click → Due Date ▸: a quick pick (`QuickDue`), or nil for Remove Due Date. A time brings its alarm (#53).
+    public func setDue(_ item: Item, _ due: (at: Date, dateOnly: Bool)?) {
+        var changed = item
+        changed.dueAt = due?.at
+        changed.dueDateOnly = due?.dateOnly ?? false
+        save(item, as: changed)
+    }
+
+    /// Right-click → Due Date ▸ Date & Time…: the small popup with the calendar and the time.
+    public func openDue(_ item: Item) {
+        editor = .due(item)
+    }
+
+    /// Writes what changed between `item` and `edited` (nothing if nothing did): straight to Reminders on the bridge,
+    /// else through perchd.
+    private func save(_ item: Item, as edited: Item) {
+        let patch = Request.Patch(from: item, to: edited)
+        guard !patch.isEmpty else { return }
+        write(Request(op: .update, id: item.id, patch: patch)) { try $0.update(item, ReminderChange(from: item, to: edited)) }
+    }
+
     /// A row's ▶ (#71): marks the todo as Doing, or clears it. Perch's own, so it goes to perchd, bridge or not.
     public func toggleDoing(_ item: Item) {
         send(Request(op: .update, id: item.id, patch: Request.Patch(doing: !item.doing)))
@@ -376,7 +412,8 @@ public final class QueueModel: ObservableObject {
 
     /// Return. Adding: `add` (source human, the chosen priority and due date, into the chosen list); the popup stays
     /// open for the next one, empty, back on Normal and without a date, in the same list. Editing: what changed of the title, notes, due date,
-    /// priority, URL and list, then the editor closes. False (and nothing sent) while the title is blank.
+    /// priority, URL and list, then the editor closes. Date & Time…: the due date, then it closes. False (and nothing
+    /// sent) while the title is blank.
     @discardableResult
     public func submitEditor() -> Bool {
         guard let editor, let title = editor.submittedTitle else { return false }
@@ -400,9 +437,14 @@ public final class QueueModel: ObservableObject {
                 return true
             }
             guard let edited = editor.edited(item) else { return false }
-            let patch = Request.Patch(from: item, to: edited)
-            guard !patch.isEmpty else { return true }
-            write(Request(op: .update, id: id, patch: patch)) { try $0.update(item, ReminderChange(from: item, to: edited)) }
+            save(item, as: edited)
+        case .due(let id):
+            self.editor = nil
+            guard let item = state.items[id] else {
+                show("no todo with id '\(id)'")
+                return true
+            }
+            setDue(item, editor.due())
         }
         return true
     }

@@ -196,7 +196,7 @@ final class PopupFocus: ObservableObject {
     @Published var tick = 0
 }
 
-/// Adding: the small popup. Editing: the larger editor.
+/// Adding: the small popup. Editing: the larger editor. Date & Time…: the due date alone.
 struct TodoPopupView: View {
     @ObservedObject var queue: QueueModel
     @ObservedObject var focus: PopupFocus
@@ -205,6 +205,8 @@ struct TodoPopupView: View {
         Group {
             if queue.editor?.isLarge == true {
                 TodoEditorView(queue: queue, focus: focus)
+            } else if case .due? = queue.editor?.mode {
+                TodoDueView(queue: queue)
             } else {
                 TodoAddView(queue: queue, focus: focus)
             }
@@ -280,6 +282,46 @@ struct TodoAddView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .onAppear { focused = true }
         .onChange(of: focus.tick) { focused = true }
+    }
+}
+
+/// Right-click → Due Date ▸ Date & Time…: the todo's title (not editable here) over the add popup's date chips and month
+/// calendar. Return saves the date (or none, after ×), Esc leaves it.
+struct TodoDueView: View {
+    @ObservedObject var queue: QueueModel
+
+    var body: some View {
+        let editor = queue.editor
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "calendar")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.white.opacity(0.85))
+                Text(editor?.title.replacingOccurrences(of: "\n", with: " ") ?? "")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            HStack {
+                Spacer(minLength: 0)
+                DueChips(queue: queue, onTap: {})
+            }
+            .frame(height: 22)
+            if editor?.calendarShown == true {
+                HStack {
+                    Spacer(minLength: 0)
+                    DueCalendar(queue: queue)
+                }
+            }
+            Text("↩ save · esc cancel")
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.4))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }
 

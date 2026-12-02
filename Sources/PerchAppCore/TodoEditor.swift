@@ -9,6 +9,8 @@ public struct TodoEditor: Equatable, Sendable {
     public enum Mode: Equatable, Sendable {
         case add
         case edit(id: String)
+        /// Right-click → Due Date ▸ Date & Time…: only the due date, with the month calendar open.
+        case due(id: String)
     }
 
     public var mode: Mode
@@ -38,8 +40,11 @@ public struct TodoEditor: Equatable, Sendable {
         self.fromPanel = fromPanel
     }
 
-    /// Editing shows the larger editor; adding stays the small popup.
-    public var isLarge: Bool { mode != .add }
+    /// Editing shows the larger editor; adding and the due date stay small popups.
+    public var isLarge: Bool {
+        if case .edit = mode { return true }
+        return false
+    }
 
     /// A new todo: empty, Normal.
     public static func add(fromPanel: Bool) -> TodoEditor {
@@ -55,6 +60,15 @@ public struct TodoEditor: Equatable, Sendable {
         editor.hasDate = item.dueAt != nil
         editor.hasTime = item.dueAt != nil && !item.dueDateOnly
         editor.date = item.dueAt ?? calendar.startOfDay(for: now)
+        return editor
+    }
+
+    /// Date & Time…: the todo's due date with the calendar open; today when it has none, as if Date were clicked.
+    public static func due(_ item: Item, now: Date = Date(), calendar: Calendar = .current) -> TodoEditor {
+        var editor = edit(item, now: now, calendar: calendar)
+        editor.mode = .due(id: item.id)
+        if !editor.hasDate { editor.setHasDate(true, now: now, calendar: calendar) }
+        editor.calendarShown = true
         return editor
     }
 
