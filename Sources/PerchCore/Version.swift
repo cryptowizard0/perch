@@ -1,3 +1,3 @@
 public enum PerchVersion {
-    public static let string = "0.4.8"
+    public static let string = "0.4.9"
 }
