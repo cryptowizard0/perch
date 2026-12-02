@@ -2,7 +2,7 @@ import PerchAppCore
 import PerchCore
 import SwiftUI
 
-/// Right-click menu on the notch (a row has its own).
+/// Right-click menu on the notch (a row has its own). It starts with the version, gray ("Perch 0.4.9").
 struct NotchMenu {
     /// "Lists…" (#70): the window that chooses and orders the Todo tab's Reminders lists.
     var lists: () -> Void
@@ -55,6 +55,10 @@ struct NotchView: View {
             }
         }
         .contextMenu {
+            // Which Perch this is: gray, does nothing.
+            Button("Perch \(PerchVersion.string)") {}
+                .disabled(true)
+            Divider()
             // Only with Reminders access (#70): without it there are no lists to choose.
             if queue.choosesLists {
                 Button("Lists…", action: menu.lists)
