@@ -8,7 +8,7 @@
 # scripts/package-release.sh sets version and sha256.
 cask "perch" do
   version "0.4.9"
-  sha256 "2fa5579b1fdb54f70e6e5e5423e379c4af6cdf1750c256fa55175d88d4b4e450"
+  sha256 "980542ff40f17d28d85b79c2f3621b977ae563af2cfbbeb970345f7614d2a9fc"
 
   url "https://github.com/cryptowizard0/perch/releases/download/v#{version}/perch-#{version}-macos-arm64.zip"
   name "Perch"
